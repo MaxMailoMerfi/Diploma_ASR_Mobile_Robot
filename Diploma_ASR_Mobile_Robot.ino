@@ -50,10 +50,10 @@
 // MAX_GAP_PIXELS — максимальний розрив між темними пікселями (лінія має бути цілісною).
 // DEAD_ZONE — "мертва зона" навколо центру: якщо похибка менша — їдемо прямо.
 // MAX_JUMP_PER_FRAME — обмеження стрибка позиції лінії між кадрами (проти шуму).
-#define MIN_DARK_PIXELS 50
+#define MIN_DARK_PIXELS 30
 #define MAX_GAP_PIXELS 30
 #define DEAD_ZONE 40
-#define MAX_JUMP_PER_FRAME 100
+#define MAX_JUMP_PER_FRAME 150
 
 // ========== Керування ==========
 // BASE_SPEED — базова швидкість (ШІМ 0..255).
