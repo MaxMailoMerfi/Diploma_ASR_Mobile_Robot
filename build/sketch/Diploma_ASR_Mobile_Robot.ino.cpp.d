@@ -227,8 +227,11 @@ D:\Education\Diploma_ASR_Mobile_Robot\build\sketch\Diploma_ASR_Mobile_Robot.ino.
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\WiFi\src/WiFiUdp.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\Network\src/NetworkUdp.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\WiFi\src/WiFiMulti.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/FastBot2.h \
- C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\NetworkClientSecure\src/WiFiClientSecure.h \
+ c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot\src/FastBot.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\cores\esp32/StreamString.h \
+ c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot\src/datatypes.h \
+ c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot\src/utils.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\HTTPClient\src/HTTPClient.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\NetworkClientSecure\src/NetworkClientSecure.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\NetworkClientSecure\src/ssl_client.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/mbedtls/mbedtls/tf-psa-crypto/include/mbedtls/platform.h \
@@ -308,91 +311,10 @@ D:\Education\Diploma_ASR_Mobile_Robot\build\sketch\Diploma_ASR_Mobile_Robot.ino.
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/mbedtls/mbedtls/include/mbedtls/error.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/mbedtls/mbedtls/tf-psa-crypto/drivers/builtin/include/mbedtls/private/error_common.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/mbedtls/mbedtls/include/mbedtls/version.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/FastBot2Client.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/core.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/GSON.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/utils/parser.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\StringUtils-1.6.1\src/StringUtilsGyver.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/StringUtils.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/PrintString.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/StrSplit.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/String.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/Text.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/convert/b64.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/convert/convert.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/convert/unicode.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/convert/url.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/hash.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/Value.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/TextList.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/TextParser.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/convert/qwerty.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/list.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/parser.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/StringUtils-1.6.1/src/utils/splitter.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/utils/entry.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/utils/entry_stack.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GTL-1.4.7\src/GTL.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/array/array.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/array/array_ext.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/utils.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/fifo/fifo_ext.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/fifo/fifo_static.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/lbuf/lbuf_ext.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/lbuf/lbuf_static.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/list/linked_list.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/list/list_node.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/ptr/ptr_shared.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/ptr/ptr_uniq.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/stack/stack.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/stack/stack_ext.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GTL-1.4.7/src/stack/stack_static.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/utils/entry_t.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/utils/types.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/utils/parser_stream.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/utils/str.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GSON-1.8.10\src/utils/string.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/FastBot2-1.2.8/src/bot_config.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/Fetcher.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GyverHTTP-1.0.34\src/GyverHTTP.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GyverHTTP-1.0.34/src/utils/Client.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GyverHTTP-1.0.34/src/utils/HeadersParser.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GyverHTTP-1.0.34/src/utils/cfg.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GyverHTTP-1.0.34\src/StreamReader.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GyverHTTP-1.0.34/src/utils/EspClient.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GyverHTTP-1.0.34/src/utils/Server.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/GyverHTTP-1.0.34/src/utils/ServerBase.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\GyverHTTP-1.0.34\src/StreamWriter.h \
- C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\FS\src/FS.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/core_class.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\HTTPUpdate\src/HTTPUpdate.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\Update\src/Update.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\cores\esp32/MD5Builder.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\cores\esp32/HashBuilder.h \
  C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\cores\esp32/HEXBuilder.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/api.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/http.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/packet.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/Multipart.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/ID.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/result.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/Update.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/MessageRead.h \
- c:/Users/MaxMailoMerfi/Documents/Arduino/libraries/FastBot2-1.2.8/src/core/EntryAccess.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/ChatRead.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/DocumentRead.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/FastBot2Client_class.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/LocationRead.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/MessageOriginRead.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/UserRead.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/QueryRead.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/updates.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/File.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/Message.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/InlineMenu.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/Message_class.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/Keyboard.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/Menu.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/Location.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/MessageEdit.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/MessageForward.h \
- c:\Users\MaxMailoMerfi\Documents\Arduino\libraries\FastBot2-1.2.8\src/core/types/MyCommands.h
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\NetworkClientSecure\src/WiFiClientSecure.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\libraries\NetworkClientSecure\src/NetworkClientSecure.h

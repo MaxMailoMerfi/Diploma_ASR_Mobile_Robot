@@ -3,7 +3,7 @@
 #include "esp_camera.h"
 #include <WiFi.h>
 #include <WiFiMulti.h>
-#include <FastBot2.h> // Бібліотека для Telegram-бота та OTA
+#include <FastBot.h> // Використовуємо FastBot (перша версія, як у вашому прикладі)
 
 // ========== Піни камери AI Thinker ==========
 #define PWDN_GPIO_NUM 32
@@ -48,23 +48,32 @@
 // ========== Прапорці ==========
 #define DEBUG_MODE true
 #define SEND_TO_UART2 true
+#define PRINT_RAW_ROW false
 
-// ========== НОВІ ПАРАМЕТРИ ДЛЯ ПЕРЕМИКАЧА ТА WI-FI ==========
-#define SWITCH_PIN 12 // Пін для перемикача (підключіть на GND або VCC)
-// ВАЖЛИВО: якщо перемикач підключений до GND, використовуйте INPUT_PULLUP
-// Якщо до VCC, то INPUT_PULLDOWN
-#define SWITCH_MODE INPUT_PULLUP
+// ========== перемикач вибору режиму ==========
+// Підключіть перемикач між GPIO14 та GND, внутрішній pull-up.
+// HIGH = увімкнено (режим WiFi + Telegram OTA), LOW = вимкнено (режим слідування за лінією).
+#define MODE_SWITCH_PIN 14
 
-// Дані для Wi-Fi (перебір точок)
-const char *ssidList[] = {"SSID_1", "SSID_2", "SSID_3"}; // Замініть на ваші мережі
-const char *passList[] = {"pass1", "pass2", "pass3"};    // Відповідні паролі
-const int wifiCount = 3;
+// ========== список WiFi ==========
+struct WifiCredential
+{
+    const char *ssid;
+    const char *password;
+};
 
-// Дані для Telegram
-#define BOT_TOKEN "YOUR_BOT_TOKEN"   // Замініть на токен вашого бота
-#define ADMIN_CHAT_ID "YOUR_CHAT_ID" // Ваш ID для перевірки безпеки
+WifiCredential wifiList[] = {
+    {"Ingener_Technology", ""},
+    {"Xiaomi 14T", "12345678"}};
+const int WIFI_COUNT = sizeof(wifiList) / sizeof(wifiList[0]);
 
-// ========== Черга між ядрами ==========
+// ========== конфігурація Telegram (FastBot) ==========
+#define BOT_TOKEN "8922314597:AAG6JylczWgR6wZUgqlDDCHK7T-YQ7AfLLg"
+#define ALLOWED_CHAT_ID "1031379571"
+
+FastBot bot(BOT_TOKEN); // Створення об'єкта FastBot
+
+// ========== Черга між ядрами (режим вимкнено) ==========
 typedef struct
 {
     int linePos;
@@ -78,36 +87,30 @@ QueueHandle_t lineQueue;
 static int prevLinePos = CENTER_X;
 static int lastKnownDirection = 0;
 
-// ========== Глобальні об'єкти для режиму 2 ==========
-WiFiMulti wifiMulti;
-FastBot2 bot;            // Об'єкт бота
-bool isWifiMode = false; // Прапорець для визначення, який код запускати в loop()
+// ========== змінна режиму при старті ==========
+bool bootMode = false;
 
-// Змінна для зберігання початкового стану перемикача
-int bootSwitchState = HIGH;
-
-// ========== Функція сканування рядка (Core 0) ==========
-#line 88 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
+// ========== Функція сканування рядка ==========
+#line 92 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
 bool isCompactGroup(uint8_t *row, int maxGap, int minPixels, int &outDarkCount);
-#line 115 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
+#line 118 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
 void cameraTask(void *pvParameters);
-#line 170 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
-void initCamera();
-#line 216 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
-void onTelegramMessage(fb::Update &u);
-#line 251 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
-void setupWifiMode();
-#line 287 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
+#line 172 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
+void setupLineFollowerMode();
+#line 235 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
+void newMsg(FB_msg &msg);
+#line 272 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
+void setupWifiOtaMode();
+#line 312 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
 void setup();
-#line 333 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
+#line 336 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
 void loop();
-#line 88 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
+#line 92 "D:\\Education\\Diploma_ASR_Mobile_Robot\\Diploma_ASR_Mobile_Robot.ino"
 bool isCompactGroup(uint8_t *row, int maxGap, int minPixels, int &outDarkCount)
 {
     int count = 0;
     int lastDark = -1;
     int maxGapSeen = 0;
-
     for (int x = 0; x < IMAGE_WIDTH; x++)
     {
         if (row[x] < LINE_THRESHOLD)
@@ -128,7 +131,7 @@ bool isCompactGroup(uint8_t *row, int maxGap, int minPixels, int &outDarkCount)
     return (maxGapSeen <= maxGap);
 }
 
-// ========== Завдання Core 0 ==========
+// ========== Завдання Core 0 (режим вимкнено) ==========
 void cameraTask(void *pvParameters)
 {
     for (;;)
@@ -165,7 +168,6 @@ void cameraTask(void *pvParameters)
         LineData data;
         data.lineFound = lineFound;
         data.darkCount = darkPixelCount;
-
         if (lineFound && weightSum > 0)
             data.linePos = (int)lroundf((float)weightedSum / (float)weightSum);
         else
@@ -183,9 +185,12 @@ void cameraTask(void *pvParameters)
     }
 }
 
-// ========== Ініціалізація камери (для обох режимів) ==========
-void initCamera()
+// ========== ініціалізація режиму вимкнено (оригінальна логіка) ==========
+void setupLineFollowerMode()
 {
+    Serial.println("[MODE] Line Follower (switch OFF)");
+
+    // Ініціалізація камери
     camera_config_t config;
     config.ledc_channel = LEDC_CHANNEL_0;
     config.ledc_timer = LEDC_TIMER_0;
@@ -227,154 +232,144 @@ void initCamera()
         s->set_hmirror(s, 1);
         Serial.println("[OK] Frame rotated 180°");
     }
+
+    Serial2.begin(SERIAL_BAUD, SERIAL_8N1, -1, 13);
+    Serial.println("[OK] UART2 ready on GPIO13 (TX)");
+
+    lineQueue = xQueueCreate(2, sizeof(LineData));
+    if (lineQueue == NULL)
+    {
+        Serial.println("[ERROR] Queue creation failed!");
+        return;
+    }
+
+    xTaskCreatePinnedToCore(cameraTask, "CameraTask", 4096, NULL, 2, NULL, 0);
+    Serial.println("[OK] Camera task pinned to Core 0");
 }
 
-// ========== Обробник повідомлень Telegram для OTA ==========
-void onTelegramMessage(fb::Update &u)
+// ========== Функція зворотного виклику FastBot ==========
+// Викликається бібліотекою при отриманні нового повідомлення
+void newMsg(FB_msg &msg)
 {
-    // Перевіряємо, чи повідомлення містить файл .bin і чи це адмін
-    if (u.isMessage() && u.message().hasDocument() &&
-        u.message().document().name().endsWith(".bin") &&
-        String(u.message().chat().id()) == ADMIN_CHAT_ID)
+    // Логування отриманого повідомлення
+    Serial.println("\n========================================");
+    Serial.print("📩 Отримано: ");
+    Serial.println(msg.text);
+    Serial.print("🆔 Від: ");
+    Serial.println(msg.chatID);
+    Serial.println("========================================\n");
+
+    // Перевірка авторизації (якщо ID не співпадає - ігноруємо)
+    if (msg.chatID != ALLOWED_CHAT_ID)
     {
+        Serial.println("[TG] Неавторизований користувач.");
+        return;
+    }
 
-        Serial.println("[TG] Отримано файл .bin, починаю OTA...");
-        bot.sendMessage(fb::Message("Починаю оновлення прошивки...", u.message().chat().id()));
+    // ---- OTA (Over-The-Air) оновлення прошивки ----
+    // Якщо надіслано файл .bin, бібліотека FastBot автоматично встановить прапорець msg.OTA
+    if (msg.OTA)
+    {
+        Serial.println("[OTA] Отримано файл оновлення. Починаю процес...");
+        bot.sendMessage("Починаю завантаження прошивки...", msg.chatID);
+        bot.update(); // Запускаємо процес оновлення (як у вашому прикладі)
+    }
 
-        // Завантажуємо файл та оновлюємо прошивку
-        fb::Fetcher fetch = bot.downloadFile(u.message().document().id());
-        if (fetch)
-        {
-            bool ok = fetch.updateFlash(); // Виконуємо OTA
-            if (ok)
-            {
-                bot.sendMessage(fb::Message("OTA успішно завершено! Перезавантаження...", u.message().chat().id()));
-                delay(1000);
-                ESP.restart(); // Перезавантажуємо після успішного оновлення
-            }
-            else
-            {
-                bot.sendMessage(fb::Message("Помилка OTA.", u.message().chat().id()));
-            }
-        }
-        else
-        {
-            bot.sendMessage(fb::Message("Не вдалося завантажити файл.", u.message().chat().id()));
-        }
+    // ---- Обробка текстових команд ----
+    if (msg.text == "/start")
+    {
+        String welcome = "ESP32 OTA Bot (FastBot) готовий.\n";
+        welcome += "Ваш ID: " + msg.chatID + "\n";
+        welcome += "Надішліть файл .bin для оновлення.";
+        bot.sendMessage(welcome, msg.chatID);
     }
 }
 
-// ========== Налаштування режиму Wi-Fi + Telegram ==========
-void setupWifiMode()
+// ========== ініціалізація режиму увімкнено (WiFi + Telegram OTA) ==========
+void setupWifiOtaMode()
 {
-    Serial.println("[MODE] Wi-Fi + Telegram OTA Mode");
-    isWifiMode = true;
+    Serial.println("[MODE] WiFi + Telegram OTA (switch ON)");
 
-    // 1. Налаштування Wi-Fi (перебір точок)
-    for (int i = 0; i < wifiCount; i++)
+    // Ініціалізація WiFiMulti
+    WiFi.mode(WIFI_STA);
+    WiFiMulti wifiMulti;
+
+    // Автоматичне додавання всіх точок доступу з масиву
+    Serial.printf("[WiFi] Configured %d networks\n", WIFI_COUNT);
+    for (int i = 0; i < WIFI_COUNT; i++)
     {
-        wifiMulti.addAP(ssidList[i], passList[i]);
+        wifiMulti.addAP(wifiList[i].ssid, wifiList[i].password);
+        Serial.printf("  - %s\n", wifiList[i].ssid);
     }
 
-    Serial.println("Connecting to WiFi...");
-    // Чекаємо на підключення (можна додати таймаут, якщо потрібно)
-    if (wifiMulti.run() == WL_CONNECTED)
+    // Підключення до найсильнішого сигналу
+    Serial.print("[WiFi] Connecting...");
+    if (wifiMulti.run(10000) == WL_CONNECTED)
     {
-        Serial.println("WiFi connected.");
-        Serial.print("IP: ");
-        Serial.println(WiFi.localIP());
+        Serial.printf("\n[WiFi] Connected to: %s\n", WiFi.SSID().c_str());
+        Serial.printf("[WiFi] IP: %s\n", WiFi.localIP().toString().c_str());
+        Serial.printf("[WiFi] RSSI: %d dBm\n", WiFi.RSSI());
     }
     else
     {
-        Serial.println("WiFi connection failed. OTA недоступне.");
-        // Можна залишити бота вимкненим або продовжити спроби в loop
+        Serial.println("\n[WiFi] Connection failed! Restarting in 5s...");
+        delay(5000);
+        ESP.restart();
     }
 
-    // 2. Налаштування Telegram-бота
-    bot.onUpdate(onTelegramMessage); // Прикріплюємо обробник
-    // bot.setToken(BOT_TOKEN); // Для FastBot2 токен зазвичай встановлюється в конструкторі або окремим методом
-    // Перевірте документацію FastBot2 для точного синтаксису ініціалізації
-    // Наприклад: bot = FastBot2(BOT_TOKEN); або bot.setToken(BOT_TOKEN);
-    // Для прикладу припустимо, що токен встановлено.
+    // Налаштування FastBot
+    bot.attach(newMsg); // Прив'язуємо обробник повідомлень (як у вашому прикладі)
+    delay(1000);
 
-    Serial.println("[MODE] Telegram bot ready. Send .bin file to update.");
+    Serial.println("[TG] FastBot ready, waiting for messages...");
+    bot.sendMessage("🤖 Робот увімкнено. Режим: WiFi + OTA", ALLOWED_CHAT_ID);
 }
 
-// ========== Setup ==========
+// ========== setup ==========
 void setup()
 {
     Serial.begin(115200);
     delay(500);
 
-    // === КРОК 1: ЗЧИТУЄМО ПОЧАТКОВИЙ СТАН ПЕРЕМИКАЧА ===
-    pinMode(SWITCH_PIN, SWITCH_MODE);
-    delay(10); // Невелика затримка для стабілізації
-    bootSwitchState = digitalRead(SWITCH_PIN);
+    // Зчитування стану перемикача при старті (фіксація режиму)
+    pinMode(MODE_SWITCH_PIN, INPUT_PULLUP);
+    bootMode = (digitalRead(MODE_SWITCH_PIN) == HIGH); // HIGH = увімкнено = режим WiFi
 
     Serial.println("==========================================");
-    Serial.printf(" Boot Switch State: %s\n", (bootSwitchState == LOW) ? "LOW (Mode 1)" : "HIGH (Mode 2)");
+    Serial.printf(" ESP32 Boot Mode: %s\n", bootMode ? "WiFi + Telegram OTA" : "Line Follower");
     Serial.println("==========================================");
 
-    // === КРОК 2: ІНІЦІАЛІЗАЦІЯ КАМЕРИ (спільна для обох режимів) ===
-    initCamera();
-
-    // === КРОК 3: ВИБІР РЕЖИМУ НА ОСНОВІ СТАНУ ПЕРЕМИКАЧА ===
-    // Припустимо, LOW = Режим 1 (Line Follower), HIGH = Режим 2 (WiFi/OTA)
-    if (bootSwitchState == LOW)
+    if (bootMode)
     {
-        // --- РЕЖИМ 1: ЛИШЕ РУХ ПО ЛІНІЇ (ВАШ ОРИГІНАЛЬНИЙ КОД) ---
-        Serial.println("[MODE] Line Follower Mode");
-
-        Serial2.begin(SERIAL_BAUD, SERIAL_8N1, -1, 13);
-        Serial.println("[OK] UART2 ready on GPIO13 (TX)");
-
-        lineQueue = xQueueCreate(2, sizeof(LineData));
-        if (lineQueue == NULL)
-        {
-            Serial.println("[ERROR] Queue creation failed!");
-            return;
-        }
-
-        xTaskCreatePinnedToCore(cameraTask, "CameraTask", 4096, NULL, 2, NULL, 0);
-        Serial.println("[OK] Camera task pinned to Core 0");
-        Serial.println("------------------------------------------");
+        setupWifiOtaMode();
     }
     else
     {
-        // --- РЕЖИМ 2: WI-FI + TELEGRAM OTA ---
-        setupWifiMode();
+        setupLineFollowerMode();
     }
 }
 
-// ========== Loop ==========
+// ========== loop ==========
 void loop()
 {
-    // === ПЕРШЕ, ЩО РОБИМО В LOOP: ПЕРЕВІРКА ПЕРЕМИКАЧА ===
-    // Якщо стан змінився з початкового, перезавантажуємо ESP
-    int currentSwitchState = digitalRead(SWITCH_PIN);
-    if (currentSwitchState != bootSwitchState)
+    // Перевірка зміни перемикача: якщо стан відрізняється від зафіксованого при старті — перезавантаження
+    bool currentSwitch = (digitalRead(MODE_SWITCH_PIN) == HIGH);
+    if (currentSwitch != bootMode)
     {
-        Serial.println("[SWITCH] State changed! Restarting ESP...");
-        delay(100); // Даємо час на завершення поточних операцій
+        Serial.println("[SWITCH] Mode changed, restarting...");
+        delay(200);
         ESP.restart();
     }
 
-    // === ДАЛІ ВИКОНУЄТЬСЯ ЛОГІКА ВІДПОВІДНОГО РЕЖИМУ ===
-    if (isWifiMode)
+    if (bootMode)
     {
-        // --- ЛОГІКА РЕЖИМУ 2: WI-FI + TELEGRAM ---
-        // Підтримуємо з'єднання Wi-Fi
-        if (wifiMulti.run() != WL_CONNECTED)
-        {
-            // Можна додати логіку перепідключення, але wifiMulti.run() вже намагається
-        }
-
-        // Обробляємо повідомлення Telegram (неблокуючий виклик)
-        bot.tick();
+        // ========== Режим WiFi + Telegram OTA ==========
+        bot.tick(); // Обов'язково для отримання повідомлень
+        delay(10);
     }
     else
     {
-        // --- ЛОГІКА РЕЖИМУ 1: РУХ ПО ЛІНІЇ (ВАШ ОРИГІНАЛЬНИЙ КОД) ---
+        // ========== Режим слідування за лінією (оригінальна логіка без змін) ==========
         static uint32_t frameCounter = 0;
         static uint32_t lastTime = 0;
 
@@ -387,7 +382,6 @@ void loop()
         frameCounter++;
         uint32_t now = millis();
 
-        // Фільтрація стрибків
         int rawLinePos = data.linePos;
         if (data.lineFound)
         {
@@ -400,7 +394,6 @@ void loop()
             prevLinePos = rawLinePos;
         }
 
-        // Обчислення похибки
         int error = 0;
         int direction = 0;
 
@@ -424,7 +417,6 @@ void loop()
             error = lastKnownDirection * CENTER_X;
         }
 
-        // Обчислення швидкості
         int steer = 0;
         int leftSpeed, rightSpeed;
 
@@ -457,7 +449,6 @@ void loop()
             }
         }
 
-        // Вивід
         if (DEBUG_MODE)
         {
             const char *dirStr = data.lineFound ? (direction == -1 ? "LEFT   " : direction == 1 ? "RIGHT  "
@@ -475,7 +466,6 @@ void loop()
             }
         }
 
-        // Відправка UART
         if (SEND_TO_UART2)
         {
             uint8_t packet[6] = {0xAA, 0x55,
