@@ -1,361 +1,422 @@
-#include "esp_camera.h" // Підключаємо бібліотеку для роботи з камерою ESP32-CAM (драйвер esp32-camera)
+#include "esp_camera.h"
 
-// ========== Піни камери AI Thinker ==========  // Секція визначення GPIO-пінів для плати AI Thinker ESP32-CAM
-#define PWDN_GPIO_NUM 32  // Пін Power Down камери (керує живленням сенсора; -1 якщо не використовується)
-#define RESET_GPIO_NUM -1 // Пін Reset камери; -1 означає, що пін не підключений/не використовується
-#define XCLK_GPIO_NUM 0   // Пін XCLK — тактовий сигнал для камери (генерується ESP32)
-#define SIOD_GPIO_NUM 26  // Пін SDA шини SCCB (I2C-подібна) для конфігурації сенсора
-#define SIOC_GPIO_NUM 27  // Пін SCL шини SCCB для конфігурації сенсора
-#define Y9_GPIO_NUM 35    // Біт 9 паралельної шини даних камери (D7)
-#define Y8_GPIO_NUM 34    // Біт 8 паралельної шини даних камери (D6)
-#define Y7_GPIO_NUM 39    // Біт 7 паралельної шини даних камери (D5)
-#define Y6_GPIO_NUM 36    // Біт 6 паралельної шини даних камери (D4)
-#define Y5_GPIO_NUM 21    // Біт 5 паралельної шини даних камери (D3)
-#define Y4_GPIO_NUM 19    // Біт 4 паралельної шини даних камери (D2)
-#define Y3_GPIO_NUM 18    // Біт 3 паралельної шини даних камери (D1)
-#define Y2_GPIO_NUM 5     // Біт 2 паралельної шини даних камери (D0)
-#define VSYNC_GPIO_NUM 25 // Пін вертикальної синхронізації (початок/кінець кадру)
-#define HREF_GPIO_NUM 23  // Пін горизонтальної синхронізації (початок/кінець рядка)
-#define PCLK_GPIO_NUM 22  // Пін тактового сигналу пікселів (стробує кожен байт даних)
+// ========== Піни камери AI Thinker ==========
+// Ці макроси визначають, до яких GPIO підключені сигнали камери OV2640.
+// PWDN — power down (живлення сенсора), -1 означає "не використовується".
+#define PWDN_GPIO_NUM 32
+#define RESET_GPIO_NUM -1
+#define XCLK_GPIO_NUM 0  // Тактова частота камери
+#define SIOD_GPIO_NUM 26 // I2C SDA для налаштування сенсора
+#define SIOC_GPIO_NUM 27 // I2C SCL для налаштування сенсора
 
-// ========== UART ==========  // Секція налаштувань послідовного порту
-#define SERIAL_BAUD 115200 // Швидкість UART2 для зв'язку з іншим мікроконтролером (наприклад, Arduino/STM32)
+// ===== Шина даних 8 біт (Y2..Y9) =====
+// Кожен пін передає один біт паралельного зображення.
+#define Y9_GPIO_NUM 35
+#define Y8_GPIO_NUM 34
+#define Y7_GPIO_NUM 39
+#define Y6_GPIO_NUM 36
+#define Y5_GPIO_NUM 21
+#define Y4_GPIO_NUM 19
+#define Y3_GPIO_NUM 18
+#define Y2_GPIO_NUM 5
 
-// ========== Параметри розпізнавання ==========  // Секція параметрів алгоритму пошуку лінії
-#define SCAN_ROW_RATIO 0.30        // Який рядок кадру сканувати: 40% висоти зверху (0.40 * 240 = 96)
-#define LINE_THRESHOLD 120         // Поріг яскравості: пікселі зі значенням < 120 вважаються "темними" (лінія)
-#define IMAGE_WIDTH 320            // Ширина зображення QVGA у пікселях
-#define IMAGE_HEIGHT 240           // Висота зображення QVGA у пікселях
-#define CENTER_X (IMAGE_WIDTH / 2) // Центр зображення по X = 160 (цільова позиція лінії)
+// ===== Синхросигнали =====
+#define VSYNC_GPIO_NUM 25 // Вертикальна синхронізація (кінець кадру)
+#define HREF_GPIO_NUM 23  // Горизонтальна синхронізація (рядок валідний)
+#define PCLK_GPIO_NUM 22  // Такт пікселя
 
-// ===== Надійність =====  // Секція параметрів, що підвищують стабільність детекції
-#define MIN_DARK_PIXELS 10    // Мінімальна кількість темних пікселів у рядку, щоб вважати це лінією
-#define MAX_GAP_PIXELS 12     // Максимальний розрив між темними пікселями (більший розрив => це не одна лінія)
-#define DEAD_ZONE 20          // Мертва зона: якщо похибка < 20 пікселів, вважаємо, що їдемо прямо
-#define MAX_JUMP_PER_FRAME 20 // Максимальний стрибок позиції лінії за один кадр (захист від викидів)
+// ========== UART ==========
+// Швидкість Serial та Serial2 (UART2) — 115200 бод.
+#define SERIAL_BAUD 115200
 
-// ========== Керування ==========  // Секція параметрів PID-подібного керування моторами
-#define BASE_SPEED 255         // Базова швидкість моторів (0..255)
-#define KP 1.5f                // Пропорційний коефіцієнт: steer = error * KP
-#define MAX_STEER 250          // Максимальне відхилення керма (обмеження різниці швидкостей)
-#define LOST_SPEED_FACTOR 1.0f // Коефіцієнт швидкості пошуку, коли лінію втрачено
+// ========== Параметри розпізнавання ==========
+// SCAN_ROW_RATIO — на якій висоті кадру сканувати (0.60 = 60% зверху).
+// Це "точка попереду" робота, де лінія ще видима і не зникає за колесами.
+#define SCAN_ROW_RATIO 0.60
 
-// ========== Прапорці ==========  // Секція перемикачів режимів
-#define DEBUG_MODE true     // Увімкнути/вимкнути вивід діагностики в Serial
-#define SEND_TO_UART2 true  // Увімкнути/вимкнути відправку пакетів керування в UART2
-#define PRINT_RAW_ROW false // (Не використовується в коді) Прапорець для друку сирого рядка
+// LINE_THRESHOLD — поріг "темного" пікселя. У GRAYSCALE 0=чорний, 255=білий.
+// Все, що < 120, вважається лінією.
+#define LINE_THRESHOLD 120
 
-// ========== Черга між ядрами ==========  // Секція структури для передачі даних між Core 0 і Core 1
-typedef struct // Оголошуємо тип структури
+// Розміри кадру QVGA
+#define IMAGE_WIDTH 320
+#define IMAGE_HEIGHT 240
+
+// Центр кадру по X — "ідеальна" позиція лінії.
+#define CENTER_X (IMAGE_WIDTH / 2) // = 160
+
+// ===== Надійність =====
+// MIN_DARK_PIXELS — мінімальна кількість темних пікселів, щоб вважати лінію знайденою.
+// MAX_GAP_PIXELS — максимальний розрив між темними пікселями (лінія має бути цілісною).
+// DEAD_ZONE — "мертва зона" навколо центру: якщо похибка менша — їдемо прямо.
+// MAX_JUMP_PER_FRAME — обмеження стрибка позиції лінії між кадрами (проти шуму).
+#define MIN_DARK_PIXELS 30
+#define MAX_GAP_PIXELS 30
+#define DEAD_ZONE 40
+#define MAX_JUMP_PER_FRAME 150
+
+// ========== Керування ==========
+// BASE_SPEED — базова швидкість (ШІМ 0..255).
+// KP — коефіцієнт пропорційного регулятора (наскільки сильно повертати).
+// MAX_STEER — максимальне відхилення швидкості одного колеса.
+// LOST_SPEED_FACTOR — множник швидкості при втраті лінії.
+#define BASE_SPEED 255
+#define KP 3.0f
+#define MAX_STEER 250
+#define LOST_SPEED_FACTOR 1.0f
+
+// ========== Прапорці ==========
+// DEBUG_MODE — виводити діагностику в Serial.
+// SEND_TO_UART2 — відправляти пакет керування моторами.
+// PRINT_RAW_ROW — (зарезервовано, не використовується зараз).
+#define DEBUG_MODE false
+#define SEND_TO_UART2 true
+#define PRINT_RAW_ROW false
+
+// ========== Черга між ядрами ==========
+// LineData — структура, яку Core 0 передає Core 1 через FreeRTOS-чергу.
+typedef struct
 {
-    int linePos;    // Позиція лінії по X (центр темної групи)
-    int darkCount;  // Кількість темних пікселів у рядку
-    bool lineFound; // Чи знайдено лінію (true/false)
-} LineData;         // Ім'я типу — LineData
+    int linePos;    // X-координата центру лінії (0..319)
+    int darkCount;  // Скільки темних пікселів у рядку
+    bool lineFound; // Чи знайдено лінію (компактну групу)
+} LineData;
 
-QueueHandle_t lineQueue; // Хендл черги FreeRTOS для передачі LineData між ядрами
+QueueHandle_t lineQueue; // Черга (глибина 2)
 
-// ========== Стан (доступний лише в Core 1) ==========  // Змінні, що використовуються тільки в loop() (Core 1)
-static int prevLinePos = CENTER_X; // Попередня позиція лінії (для фільтрації стрибків), стартує з центру
-static int lastKnownDirection = 0; // Останній відомий напрямок руху лінії (-1 ліво, +1 право, 0 прямо)
+// ========== Стан (доступний лише в Core 1) ==========
+// prevLinePos — попередня позиція лінії для фільтрації стрибків.
+// lastKnownDirection — останній напрямок руху (-1 ліво, +1 право, 0 прямо/невідомо).
+static int prevLinePos = CENTER_X;
+static int lastKnownDirection = 0;
 
-// ========== Функція сканування рядка (виконується в Core 0) ==========  // Перевіряє, чи темні пікселі утворюють компактну групу
-bool isCompactGroup(uint8_t *row, int maxGap, int minPixels, int &outDarkCount) // Вхід: вказівник на рядок, макс. розрив, мін. кількість; вихід: к-сть темних
+// ========== Функція сканування рядка (виконується в Core 0) ==========
+// isCompactGroup — перевіряє, чи темні пікселі утворюють компактну групу:
+//   - кількість темних >= minPixels
+//   - максимальний розрив між сусідніми темними <= maxGap
+// Це відсіює шум та окремі темні плями.
+bool isCompactGroup(uint8_t *row, int maxGap, int minPixels, int &outDarkCount)
 {
     int count = 0;      // Лічильник темних пікселів
-    int lastDark = -1;  // Індекс останнього темного пікселя (-1 = ще не було)
-    int maxGapSeen = 0; // Максимальний побачений розрив між темними пікселями
+    int lastDark = -1;  // X-координата останнього темного пікселя
+    int maxGapSeen = 0; // Максимальний розрив, який ми бачили
 
-    for (int x = 0; x < IMAGE_WIDTH; x++) // Проходимо по всіх пікселях рядка зліва направо
+    for (int x = 0; x < IMAGE_WIDTH; x++)
     {
-        if (row[x] < LINE_THRESHOLD) // Якщо піксель темніший за поріг — це "лінія"
+        if (row[x] < LINE_THRESHOLD) // Піксель темний?
         {
-            count++;           // Збільшуємо лічильник темних пікселів
-            if (lastDark >= 0) // Якщо вже був попередній темний піксель
+            count++;
+            if (lastDark >= 0)
             {
-                int gap = x - lastDark; // Обчислюємо відстань (розрив) між ними
-                if (gap > maxGapSeen)   // Якщо цей розрив більший за попередній максимум
-                    maxGapSeen = gap;   // Оновлюємо максимум
+                int gap = x - lastDark; // Відстань від попереднього темного
+                if (gap > maxGapSeen)
+                    maxGapSeen = gap;
             }
-            lastDark = x; // Запам'ятовуємо поточний темний піксель як останній
+            lastDark = x;
         }
     }
-    outDarkCount = count;          // Повертаємо кількість темних пікселів через параметр
-    if (count < minPixels)         // Якщо темних пікселів замало — це не лінія
-        return false;              // Повертаємо false
-    return (maxGapSeen <= maxGap); // Лінія вважається цілісною, якщо максимальний розрив <= дозволеного
+    outDarkCount = count; // Повертаємо кількість через посилання
+    if (count < minPixels)
+        return false;              // Замало темного — лінії немає
+    return (maxGapSeen <= maxGap); // Лінія цілісна?
 }
 
-// ========== Завдання Core 0: отримання кадру + вилучення даних рядка ==========  // Основне завдання камери
-void cameraTask(void *pvParameters) // Функція завдання FreeRTOS (параметр не використовується)
+// ========== Завдання Core 0: отримання кадру + вилучення даних рядка ==========
+// cameraTask крутиться у нескінченному циклі на Core 0:
+//   1) бере кадр з камери
+//   2) бере потрібний рядок
+//   3) рахує зважений центр темних пікселів
+//   4) кладе результат у чергу (не блокуючись!)
+void cameraTask(void *pvParameters)
 {
-    for (;;) // Нескінченний цикл завдання
+    for (;;)
     {
-        camera_fb_t *fb = esp_camera_fb_get(); // Отримуємо вказівник на буфер кадру (frame buffer)
-        if (!fb)                               // Якщо кадр не отримано
+        // Захоплення кадру (блокує, поки не готовий).
+        camera_fb_t *fb = esp_camera_fb_get();
+        if (!fb)
         {
-            vTaskDelay(pdMS_TO_TICKS(10)); // Чекаємо 10 мс і пробуємо знову
-            continue;                      // Переходимо на наступну ітерацію
+            // Помилка захоплення — невелика пауза і повтор.
+            vTaskDelay(pdMS_TO_TICKS(10));
+            continue;
         }
 
-        int scanRow = (int)(IMAGE_HEIGHT * SCAN_ROW_RATIO);  // Обчислюємо індекс рядка для сканування (96)
-        uint8_t *rowPtr = fb->buf + (scanRow * IMAGE_WIDTH); // Вказівник на початок цього рядка в буфері
+        // Вибір рядка для сканування (60% висоти).
+        int scanRow = (int)(IMAGE_HEIGHT * SCAN_ROW_RATIO);
 
-        long weightedSum = 0;   // Сума (x * вага) для зваженого центру
-        long weightSum = 0;     // Сума ваг (255 - яскравість) для нормалізації
-        int darkPixelCount = 0; // Кількість темних пікселів у рядку
+        // Вказівник на початок цього рядка в буфері кадру.
+        uint8_t *rowPtr = fb->buf + (scanRow * IMAGE_WIDTH);
 
-        for (int x = 0; x < IMAGE_WIDTH; x++) // Проходимо по всіх пікселях вибраного рядка
+        long weightedSum = 0;   // Сума (x * вага)
+        long weightSum = 0;     // Сума ваг
+        int darkPixelCount = 0; // Кількість темних пікселів
+
+        // Проходимо по всьому рядку і обчислюємо зважений центр.
+        // Вага = 255 - яскравість, тобто чим темніше, тим більша вага.
+        for (int x = 0; x < IMAGE_WIDTH; x++)
         {
-            uint8_t pixel = rowPtr[x];  // Беремо значення яскравості пікселя (0..255)
-            if (pixel < LINE_THRESHOLD) // Якщо піксель темніший за поріг
+            uint8_t pixel = rowPtr[x];
+            if (pixel < LINE_THRESHOLD)
             {
-                int w = 255 - pixel;        // Вага: чим темніший піксель, тим більша вага
-                weightedSum += (long)x * w; // Додаємо x, помножене на вагу
-                weightSum += w;             // Додаємо вагу до загальної суми
-                darkPixelCount++;           // Збільшуємо лічильник темних пікселів
+                int w = 255 - pixel;
+                weightedSum += (long)x * w;
+                weightSum += w;
+                darkPixelCount++;
             }
         }
 
-        int dummyDark = 0;                                                                   // Тимчасова змінна (тут не використовується)
-        bool lineFound = isCompactGroup(rowPtr, MAX_GAP_PIXELS, MIN_DARK_PIXELS, dummyDark); // Перевіряємо компактність групи
+        // Перевірка компактності групи темних пікселів.
+        int dummyDark = 0;
+        bool lineFound = isCompactGroup(rowPtr, MAX_GAP_PIXELS, MIN_DARK_PIXELS, dummyDark);
 
-        LineData data;                   // Створюємо структуру для передачі
-        data.lineFound = lineFound;      // Записуємо, чи знайдено лінію
-        data.darkCount = darkPixelCount; // Записуємо кількість темних пікселів
+        // Формуємо дані для передачі в Core 1.
+        LineData data;
+        data.lineFound = lineFound;
+        data.darkCount = darkPixelCount;
 
-        if (lineFound && weightSum > 0)                                         // Якщо лінія знайдена і є вага
-            data.linePos = (int)lroundf((float)weightedSum / (float)weightSum); // Зважений центр лінії, округлений
-        else                                                                    // Інакше
-            data.linePos = CENTER_X;                                            // Вважаємо позицію центром (нейтрально)
+        if (lineFound && weightSum > 0)
+            // Центр мас темних пікселів (зважений).
+            data.linePos = (int)lroundf((float)weightedSum / (float)weightSum);
+        else
+            // Лінії немає — повертаємо центр (нейтральне значення).
+            data.linePos = CENTER_X;
 
-        // Надсилаємо в чергу, не блокуємо (якщо черга повна, відкидаємо найстаріший кадр)  // Коментар з оригіналу
-        if (xQueueSend(lineQueue, &data, 0) != pdTRUE) // Пробуємо покласти дані в чергу без очікування
+        // Надсилаємо в чергу, не блокуючи (якщо черга повна, відкидаємо найстаріший кадр)
+        if (xQueueSend(lineQueue, &data, 0) != pdTRUE)
         {
-            // Черга повна: видаляємо найстаріший елемент і повторюємо спробу  // Коментар з оригіналу
-            LineData old;                      // Тимчасова змінна для старого елемента
-            xQueueReceive(lineQueue, &old, 0); // Видаляємо найстаріший елемент з черги
-            xQueueSend(lineQueue, &data, 0);   // Кладемо новий елемент
+            // Черга повна: видаляємо найстаріший елемент і повторюємо спробу.
+            // Так ми завжди маємо найсвіжіші дані (low-latency).
+            LineData old;
+            xQueueReceive(lineQueue, &old, 0);
+            xQueueSend(lineQueue, &data, 0);
         }
 
-        esp_camera_fb_return(fb); // Повертаємо буфер кадру драйверу (звільняємо пам'ять)
-        // Невелика затримка, щоб дозволити планувальнику працювати з іншими завданнями  // Коментар з оригіналу
-        vTaskDelay(1); // Поступаємось CPU на 1 тік (дозволяє іншим завданням працювати)
+        // Повертаємо буфер камери — обов'язково, інакше камера "застрягне".
+        esp_camera_fb_return(fb);
+
+        // Невелика затримка, щоб дозволити планувальнику працювати з іншими завданнями.
+        vTaskDelay(1);
     }
 }
 
-void setup() // Функція ініціалізації (виконується один раз при старті)
+void setup()
 {
-    Serial.begin(115200); // Ініціалізуємо Serial (USB) на 115200 бод
-    delay(500);           // Чекаємо 500 мс для стабілізації
+    Serial.begin(115200); // USB-UART для діагностики
+    delay(500);           // Час на ініціалізацію Serial
 
-    Serial.println("=========================================="); // Друк розділювача
-    Serial.println(" ESP32-CAM Line Follower - DUAL CORE");       // Друк заголовка
-    Serial.println("=========================================="); // Друк розділювача
+    Serial.println("==========================================");
+    Serial.println(" ESP32-CAM Line Follower - DUAL CORE");
+    Serial.println("==========================================");
 
-    // Ініціалізація камери  // Коментар з оригіналу
-    camera_config_t config;                    // Створюємо структуру конфігурації камери
-    config.ledc_channel = LEDC_CHANNEL_0;      // LEDC-канал для генерації XCLK
-    config.ledc_timer = LEDC_TIMER_0;          // LEDC-таймер для XCLK
-    config.pin_d0 = Y2_GPIO_NUM;               // Прив'язуємо біт D0 до GPIO з макросу
-    config.pin_d1 = Y3_GPIO_NUM;               // Прив'язуємо біт D1
-    config.pin_d2 = Y4_GPIO_NUM;               // Прив'язуємо біт D2
-    config.pin_d3 = Y5_GPIO_NUM;               // Прив'язуємо біт D3
-    config.pin_d4 = Y6_GPIO_NUM;               // Прив'язуємо біт D4
-    config.pin_d5 = Y7_GPIO_NUM;               // Прив'язуємо біт D5
-    config.pin_d6 = Y8_GPIO_NUM;               // Прив'язуємо біт D6
-    config.pin_d7 = Y9_GPIO_NUM;               // Прив'язуємо біт D7
-    config.pin_xclk = XCLK_GPIO_NUM;           // Пін тактування камери
-    config.pin_pclk = PCLK_GPIO_NUM;           // Пін стробування пікселів
-    config.pin_vsync = VSYNC_GPIO_NUM;         // Пін вертикальної синхронізації
-    config.pin_href = HREF_GPIO_NUM;           // Пін горизонтальної синхронізації
-    config.pin_sccb_sda = SIOD_GPIO_NUM;       // SDA шини конфігурації
-    config.pin_sccb_scl = SIOC_GPIO_NUM;       // SCL шини конфігурації
-    config.pin_pwdn = PWDN_GPIO_NUM;           // Пін Power Down
-    config.pin_reset = RESET_GPIO_NUM;         // Пін Reset (-1 = не використовується)
-    config.xclk_freq_hz = 20000000;            // Частота XCLK = 20 МГц (стандарт для OV2640)
-    config.pixel_format = PIXFORMAT_GRAYSCALE; // Формат пікселів — градації сірого (швидше і менше пам'яті)
-    config.frame_size = FRAMESIZE_QVGA;        // Розмір кадру QVGA = 320x240
-    config.jpeg_quality = 12;                  // Якість JPEG (не використовується для GRAYSCALE, але потрібне поле)
-    config.fb_count = 2;                       // Кількість буферів кадрів (2 = подвійна буферизація)
-    config.grab_mode = CAMERA_GRAB_LATEST;     // Завжди брати найсвіжіший кадр (не чергу)
+    // Ініціалізація камери
+    // config — структура з усіма пінами та параметрами сенсора.
+    camera_config_t config;
+    config.ledc_channel = LEDC_CHANNEL_0; // ШІМ-канал для XCLK
+    config.ledc_timer = LEDC_TIMER_0;     // Таймер для XCLK
 
-    esp_err_t err = esp_camera_init(&config); // Ініціалізуємо камеру з конфігурацією
-    if (err != ESP_OK)                        // Якщо ініціалізація невдала
+    // Піни шини даних
+    config.pin_d0 = Y2_GPIO_NUM;
+    config.pin_d1 = Y3_GPIO_NUM;
+    config.pin_d2 = Y4_GPIO_NUM;
+    config.pin_d3 = Y5_GPIO_NUM;
+    config.pin_d4 = Y6_GPIO_NUM;
+    config.pin_d5 = Y7_GPIO_NUM;
+    config.pin_d6 = Y8_GPIO_NUM;
+    config.pin_d7 = Y9_GPIO_NUM;
+
+    // Синхросигнали та I2C
+    config.pin_xclk = XCLK_GPIO_NUM;
+    config.pin_pclk = PCLK_GPIO_NUM;
+    config.pin_vsync = VSYNC_GPIO_NUM;
+    config.pin_href = HREF_GPIO_NUM;
+    config.pin_sccb_sda = SIOD_GPIO_NUM;
+    config.pin_sccb_scl = SIOC_GPIO_NUM;
+    config.pin_pwdn = PWDN_GPIO_NUM;
+    config.pin_reset = RESET_GPIO_NUM;
+
+    config.xclk_freq_hz = 20000000;            // 20 МГц — стандарт для OV2640
+    config.pixel_format = PIXFORMAT_GRAYSCALE; // Ч/б — швидше і менше пам'яті
+    config.frame_size = FRAMESIZE_QVGA;        // 320×240
+    config.jpeg_quality = 12;                  // (не використовується для GRAYSCALE)
+    config.fb_count = 2;                       // Два буфери — подвійна буферизація
+    config.grab_mode = CAMERA_GRAB_LATEST;     // Беремо найсвіжіший кадр
+
+    esp_err_t err = esp_camera_init(&config);
+    if (err != ESP_OK)
     {
-        Serial.printf("[ERROR] Camera init failed: 0x%x\n", err); // Друкуємо код помилки
-        return;                                                   // Виходимо з setup (камера не працює)
+        Serial.printf("[ERROR] Camera init failed: 0x%x\n", err);
+        return; // Без камери працювати немає сенсу
     }
-    Serial.println("[OK] Camera initialized (GRAYSCALE QVGA)"); // Повідомляємо про успіх
+    Serial.println("[OK] Camera initialized (GRAYSCALE QVGA)");
 
-    // Перевертання  // Коментар з оригіналу
-    sensor_t *s = esp_camera_sensor_get(); // Отримуємо вказівник на структуру сенсора
-    if (s != NULL)                         // Якщо сенсор доступний
+    // Перевертання кадру на 180° (бо камера фізично встановлена догори ногами).
+    sensor_t *s = esp_camera_sensor_get();
+    if (s != NULL)
     {
-        s->set_vflip(s, 1);                        // Вертикальне віддзеркалення (перевертання)
-        s->set_hmirror(s, 1);                      // Горизонтальне віддзеркалення
-        Serial.println("[OK] Frame rotated 180°"); // Повідомляємо про поворот на 180°
-    }
-
-    // UART2  // Коментар з оригіналу
-    Serial2.begin(SERIAL_BAUD, SERIAL_8N1, -1, 13);    // Ініціалізуємо UART2: 115200, 8N1, RX=-1 (не використовується), TX=GPIO13
-    Serial.println("[OK] UART2 ready on GPIO13 (TX)"); // Повідомляємо про готовність UART2
-
-    // Створення черги (глибина 2 достатньо для конвеєра)  // Коментар з оригіналу
-    lineQueue = xQueueCreate(2, sizeof(LineData)); // Створюємо чергу на 2 елементи типу LineData
-    if (lineQueue == NULL)                         // Якщо черга не створена (нестача пам'яті)
-    {
-        Serial.println("[ERROR] Queue creation failed!"); // Повідомляємо про помилку
-        return;                                           // Виходимо
+        s->set_vflip(s, 1);
+        s->set_hmirror(s, 1);
+        Serial.println("[OK] Frame rotated 180°");
     }
 
-    // Створення завдання камери в Core 0, пріоритет 2  // Коментар з оригіналу
+    // UART2 — відправка команд на драйвер моторів.
+    // TX = GPIO13, RX не використовується (-1).
+    Serial2.begin(SERIAL_BAUD, SERIAL_8N1, -1, 13);
+    Serial.println("[OK] UART2 ready on GPIO13 (TX)");
+
+    // Створення черги (глибина 2 достатньо для конвеєра).
+    // Глибина 2: один елемент обробляється, один чекає — мінімальна затримка.
+    lineQueue = xQueueCreate(2, sizeof(LineData));
+    if (lineQueue == NULL)
+    {
+        Serial.println("[ERROR] Queue creation failed!");
+        return;
+    }
+
+    // Створення завдання камери в Core 0, пріоритет 2.
+    // Стек 4096 байт — достатньо для esp_camera_fb_get.
     xTaskCreatePinnedToCore(
-        cameraTask,                                               // Функція завдання
-        "CameraTask",                                             // Ім'я завдання (для відладки)
-        4096,                                                     // Розмір стеку завдання (байти)
-        NULL,                                                     // Параметр, що передається у завдання
-        2,                                                        // Пріоритет (2 — вище за idle, нижче за критичні)
-        NULL,                                                     // Хендл завдання (не потрібен)
-        0);                                                       // Прив'язка до Core 0 (ядро, де працює WiFi, але тут лише камера)
-    Serial.println("[OK] Camera task pinned to Core 0");          // Повідомляємо про створення завдання
-    Serial.println("------------------------------------------"); // Друк розділювача
+        cameraTask,   // Функція завдання
+        "CameraTask", // Ім'я (для дебагу)
+        4096,         // Розмір стеку
+        NULL,         // Параметри
+        2,            // Пріоритет
+        NULL,         // Handle (не потрібен)
+        0);           // Core 0
+    Serial.println("[OK] Camera task pinned to Core 0");
+    Serial.println("------------------------------------------");
 }
 
-void loop() // Головний цикл (виконується в Core 1)
+void loop()
 {
-    // ========== Core 1: обробка даних рядка та відправка UART ==========  // Коментар з оригіналу
-    static uint32_t frameCounter = 0; // Лічильник кадрів (статичний — зберігається між викликами)
-    static uint32_t lastTime = 0;     // Час попереднього вимірювання FPS
+    // ========== Core 1: обробка даних рядка та відправка UART ==========
+    static uint32_t frameCounter = 0; // Лічильник кадрів (для статистики)
+    static uint32_t lastTime = 0;     // Час останнього виміру FPS
 
-    LineData data; // Змінна для прийому даних з черги
-    // Чекаємо дані з черги, максимум 100 мс  // Коментар з оригіналу
-    if (xQueueReceive(lineQueue, &data, pdMS_TO_TICKS(100)) != pdTRUE) // Чекаємо до 100 мс на нові дані
+    LineData data;
+    // Чекаємо дані з черги, максимум 100 мс.
+    // Якщо Core 0 не встиг — просто пропускаємо ітерацію.
+    if (xQueueReceive(lineQueue, &data, pdMS_TO_TICKS(100)) != pdTRUE)
     {
-        // Немає даних, нічого не робимо  // Коментар з оригіналу
-        return; // Виходимо з loop, поки немає даних
+        // Немає даних, нічого не робимо.
+        return;
     }
 
-    frameCounter++;          // Збільшуємо лічильник кадрів
-    uint32_t now = millis(); // Поточний час у мс
+    frameCounter++;
+    uint32_t now = millis();
 
-    // Фільтрація стрибків  // Коментар з оригіналу
-    int rawLinePos = data.linePos; // Беремо сиру позицію лінії
-    if (data.lineFound)            // Якщо лінію знайдено
+    // ===== Фільтрація стрибків =====
+    // Якщо лінія "стрибнула" більше ніж на MAX_JUMP_PER_FRAME пікселів —
+    // обмежуємо стрибок (це майже завжди шум або перешкода).
+    int rawLinePos = data.linePos;
+    if (data.lineFound)
     {
-        int delta = rawLinePos - prevLinePos; // Обчислюємо різницю з попередньою позицією
-        if (delta > MAX_JUMP_PER_FRAME)       // Якщо стрибок завеликий вправо
-            delta = MAX_JUMP_PER_FRAME;       // Обмежуємо його
-        if (delta < -MAX_JUMP_PER_FRAME)      // Якщо стрибок завеликий вліво
-            delta = -MAX_JUMP_PER_FRAME;      // Обмежуємо його
-        rawLinePos = prevLinePos + delta;     // Нова позиція = попередня + обмежений стрибок
-        prevLinePos = rawLinePos;             // Оновлюємо попередню позицію
+        int delta = rawLinePos - prevLinePos;
+        if (delta > MAX_JUMP_PER_FRAME)
+            delta = MAX_JUMP_PER_FRAME;
+        if (delta < -MAX_JUMP_PER_FRAME)
+            delta = -MAX_JUMP_PER_FRAME;
+        rawLinePos = prevLinePos + delta;
+        prevLinePos = rawLinePos;
     }
 
-    // Обчислення похибки  // Коментар з оригіналу
-    int error = 0;     // Похибка (наскільки лінія зміщена від центру)
-    int direction = 0; // Напрямок (-1 ліво, +1 право, 0 прямо)
+    // ===== Обчислення похибки =====
+    // error < 0 → лінія лівіше центру; error > 0 → правіше.
+    int error = 0;
+    int direction = 0;
 
-    if (data.lineFound) // Якщо лінію знайдено
+    if (data.lineFound)
     {
-        error = rawLinePos - CENTER_X; // Похибка = позиція лінії мінус центр
-        if (abs(error) < DEAD_ZONE)    // Якщо похибка в межах мертвої зони
+        error = rawLinePos - CENTER_X;
+
+        // Мертва зона: якщо похибка маленька — вважаємо, що їдемо прямо.
+        if (abs(error) < DEAD_ZONE)
         {
-            error = 0;     // Обнуляємо похибку
-            direction = 0; // Рухаємось прямо
+            error = 0;
+            direction = 0;
         }
-        else if (error < 0)             // Якщо лінія лівіше центру
-            direction = -1;             // Напрямок ліво
-        else                            // Інакше (лінія правіше)
-            direction = 1;              // Напрямок право
-        lastKnownDirection = direction; // Запам'ятовуємо останній напрямок
+        else if (error < 0)
+            direction = -1; // Ліво
+        else
+            direction = 1;              // Право
+        lastKnownDirection = direction; // Запам'ятовуємо для пошуку
     }
-    else // Якщо лінію не знайдено
+    else
     {
-        direction = lastKnownDirection;        // Використовуємо останній відомий напрямок
-        error = lastKnownDirection * CENTER_X; // Штучна максимальна похибка для пошуку
+        // Лінія загублена — їдемо в останньому відомому напрямку.
+        // error = максимальна похибка, щоб повернути максимально.
+        direction = lastKnownDirection;
+        error = lastKnownDirection * CENTER_X;
     }
 
-    // ========== Обчислення швидкості (ВАРІАНТ 1) ==========
-    int steer = 0;             // Кермо (величина підрулювання)
-    int leftSpeed, rightSpeed; // Швидкості лівого і правого моторів
+    // ===== Обчислення швидкості =====
+    // P-регулятор: steer пропорційний похибці.
+    // Різниця швидкостей коліс = steer; сума залишається приблизно 2*BASE_SPEED.
+    int steer = 0;
+    int leftSpeed, rightSpeed;
 
-    if (data.lineFound) // Якщо лінія є
+    if (data.lineFound)
     {
-        steer = (int)lroundf(error * KP);                // Пропорційне керування: steer = error * KP
-        steer = constrain(steer, -MAX_STEER, MAX_STEER); // Обмежуємо steer діапазоном [-MAX_STEER, +MAX_STEER]
-
-        // Диференціальне керування: ОДИН мотор завжди на максимумі 255,
-        // інший гальмує рівно на стільки, скільки потрібно для повороту.
-        // НЕ гальмуємо обома моторами!
-        if (steer > 0)
+        steer = (int)lroundf(error * KP);
+        steer = constrain(steer, -MAX_STEER, MAX_STEER);
+        leftSpeed = BASE_SPEED - steer;
+        rightSpeed = BASE_SPEED + steer;
+        leftSpeed = constrain(leftSpeed, -255, 255);
+        rightSpeed = constrain(rightSpeed, -255, 255);
+    }
+    else
+    {
+        // Лінія загублена — шукаємо, крутячись на місці/повільно.
+        int searchSpeed = (int)(BASE_SPEED * LOST_SPEED_FACTOR);
+        if (lastKnownDirection > 0)
         {
-            // Поворот праворуч: правий тягне на максимум, лівий гальмує
-            rightSpeed = BASE_SPEED;
-            // leftSpeed = BASE_SPEED - steer;
-            leftSpeed = 0; // Лівий мотор гальмує на максимум (0) для різкого повороту
+            // Лінія була праворуч — крутимо праворуч (ліве колесо вперед, праве назад).
+            // leftSpeed = 0;
+            leftSpeed = -searchSpeed + 150;
+            rightSpeed = searchSpeed;
         }
-        else if (steer < 0)
+        else if (lastKnownDirection < 0)
         {
-            // Поворот ліворуч: лівий тягне на максимум, правий гальмує
-            leftSpeed = BASE_SPEED;
-            // rightSpeed = BASE_SPEED + steer; // steer < 0, тому додаємо від'ємне значення
-            rightSpeed = 0; // Правий мотор гальмує на максимум (0) для різкого повороту
+            // Лінія була ліворуч — крутимо ліворуч.
+            leftSpeed = searchSpeed;
+            rightSpeed = -searchSpeed + 150;
+            // rightSpeed = 0;
         }
         else
         {
-            // Прямо: обидва мотори на максимумі
-            leftSpeed = BASE_SPEED;
-            rightSpeed = BASE_SPEED;
-        }
-
-        leftSpeed = constrain(leftSpeed, -255, 255);   // Обмежуємо швидкість [-255, 255]
-        rightSpeed = constrain(rightSpeed, -255, 255); // Обмежуємо швидкість [-255, 255]
-    }
-    else // Якщо лінію втрачено
-    {
-        int searchSpeed = (int)(BASE_SPEED * LOST_SPEED_FACTOR); // Швидкість пошуку
-        if (lastKnownDirection > 0)                              // Якщо лінія була праворуч
-        {
-            leftSpeed = -searchSpeed; // Лівий мотор назад
-            rightSpeed = searchSpeed; // Правий крутиться — поворот праворуч
-        }
-        else if (lastKnownDirection < 0) // Якщо лінія була ліворуч
-        {
-            leftSpeed = searchSpeed;  // Лівий крутиться
-            rightSpeed = -searchSpeed; // Правий назад — поворот ліворуч
-        }
-        else // Якщо напрямок невідомий
-        {
-            leftSpeed = 0; // Обидва мотори стоять
+            // Напрямок невідомий — стоїмо.
+            leftSpeed = 0;
             rightSpeed = 0;
         }
     }
 
-    // Вивід  // Коментар з оригіналу
-    if (DEBUG_MODE) // Якщо увімкнено режим відладки
+    // ===== Вивід =====
+    if (DEBUG_MODE)
     {
+        // Формуємо рядок напрямку для зручності читання.
         const char *dirStr = data.lineFound ? (direction == -1 ? "LEFT   " : direction == 1 ? "RIGHT  "
                                                                                             : "STRAIGHT")
-                                            : "LOST   "; // Рядок напрямку для друку
+                                            : "LOST   ";
         Serial.printf("[%lu] LINE:%3d DIR:%s ERR:%+4d L:%+4d R:%+4d DARK:%3d\n",
                       frameCounter, data.lineFound ? rawLinePos : -1, dirStr,
-                      data.lineFound ? error : 0, leftSpeed, rightSpeed, data.darkCount); // Друкуємо діагностику
+                      data.lineFound ? error : 0, leftSpeed, rightSpeed, data.darkCount);
 
-        if (frameCounter % 20 == 0) // Кожні 20 кадрів
+        // Кожні 20 кадрів рахуємо FPS (20000 = 20 кадрів * 1000 мс).
+        if (frameCounter % 20 == 0)
         {
-            float fps = (lastTime > 0) ? 20000.0f / (now - lastTime) : 0; // Обчислюємо FPS (20 кадрів / час)
-            lastTime = now;                                               // Запам'ятовуємо час
-            Serial.printf("  [STATS] FPS:%.1f\n", fps);                   // Друкуємо FPS
+            float fps = (lastTime > 0) ? 20000.0f / (now - lastTime) : 0;
+            lastTime = now;
+            Serial.printf("  [STATS] FPS:%.1f\n", fps);
         }
     }
 
-    // Відправка UART  // Коментар з оригіналу
-    if (SEND_TO_UART2) // Якщо увімкнено відправку в UART2
+    // ===== Відправка UART =====
+    // Пакет: [0xAA][0x55][L_hi][L_lo][R_hi][R_lo]
+    // 0xAA 0x55 — "магічний заголовок" для синхронізації на приймачі.
+    // Швидкості — 16-бітні signed (можуть бути від'ємними для реверсу).
+    if (SEND_TO_UART2)
     {
         uint8_t packet[6] = {0xAA, 0x55,
                              (uint8_t)((leftSpeed >> 8) & 0xFF), (uint8_t)(leftSpeed & 0xFF),
-                             (uint8_t)((rightSpeed >> 8) & 0xFF), (uint8_t)(rightSpeed & 0xFF)}; // Формуємо пакет: заголовок + 2 байти ліво + 2 байти право (big-endian, signed)
-        Serial2.write(packet, 6);                                                                // Відправляємо 6 байтів у UART2
+                             (uint8_t)((rightSpeed >> 8) & 0xFF), (uint8_t)(rightSpeed & 0xFF)};
+        Serial2.write(packet, 6);
     }
 }

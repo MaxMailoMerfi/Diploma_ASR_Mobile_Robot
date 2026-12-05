@@ -69,7 +69,7 @@
 // DEBUG_MODE — виводити діагностику в Serial.
 // SEND_TO_UART2 — відправляти пакет керування моторами.
 // PRINT_RAW_ROW — (зарезервовано, не використовується зараз).
-#define DEBUG_MODE true
+#define DEBUG_MODE false
 #define SEND_TO_UART2 true
 #define PRINT_RAW_ROW false
 
