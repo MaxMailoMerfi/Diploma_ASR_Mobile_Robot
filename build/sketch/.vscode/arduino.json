@@ -1,0 +1,21 @@
+#line 1 "D:\\Education\\Diploma_ASR_Mobile_Robot\\.vscode\\arduino.json"
+{
+  "schemaVersion": 1,
+  "port": "COM3",
+  "configuration": "UploadSpeed=115200,CPUFreq=240,FlashFreq=80,FlashMode=qio,PartitionScheme=huge_app,DebugLevel=none,EraseFlash=none",
+  "output": "build",
+  "board": "esp32:esp32:esp32cam",
+  "programmer": "esptool",
+  "useProgrammer": false,
+  "optimize_for_debug": false,
+  "configurationRequired": true,
+  "compile_profile": "",
+  "monitorPortSettings": {
+    "port": "COM3",
+    "baudRate": 115200,
+    "lineEnding": "\r\n",
+    "dataBits": 8,
+    "parity": "none",
+    "stopBits": "one"
+  }
+}

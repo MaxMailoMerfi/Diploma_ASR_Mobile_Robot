@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "port": "COM3",
-  "configuration": "CPUFreq=240,FlashFreq=80,FlashMode=qio,PartitionScheme=huge_app,DebugLevel=none,EraseFlash=none",
+  "configuration": "UploadSpeed=115200,CPUFreq=240,FlashFreq=80,FlashMode=qio,PartitionScheme=huge_app,DebugLevel=none,EraseFlash=none",
   "output": "build",
   "board": "esp32:esp32:esp32cam",
   "programmer": "esptool",

@@ -1,0 +1,34 @@
+D:\Education\Diploma_ASR_Mobile_Robot\build\core\esp32-hal-periman.c.o: \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\cores\esp32\esp32-hal-periman.c \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\cores\esp32\esp32-hal-log.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/qio_qspi/include/sdkconfig.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_timer/include/esp_timer.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_libc/platform_include/stdio.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_common/include/esp_err.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_common/include/esp_compiler.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_hw_support/etm/include/esp_etm.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/hal/include/hal/etm_types.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/soc/esp32/include/soc/soc_caps.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/soc/include/soc/soc_caps_eval.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/soc/esp32/include/soc/clk_tree_defs.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_rom/esp32/include/esp32/rom/ets_sys.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_rom/include/esp_rom_sys.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/soc/esp32/include/soc/reset_reasons.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_config.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_level.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_common/include/esp_assert.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_color.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_buffer.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_timestamp.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_write.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_format.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_args.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_common/include/esp_macros.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_common/include/esp_assert.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_log_attr.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_common/include/esp_attr.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/log/include/esp_private/log_attr.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\cores\esp32\esp32-hal-periman.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\hardware\esp32\4.0.0\cores\esp32\esp32-hal-ldo.h \
+ C:\Users\MaxMailoMerfi\AppData\Local\Arduino15\packages\esp32\tools\esp32-libs\4.0.0/include/esp_common/include/esp_bit_defs.h
